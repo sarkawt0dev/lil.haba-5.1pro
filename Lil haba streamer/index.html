@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIL.HABA - The Ultimate Streamer</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;700;900&family=Lalezar&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #ff1493;
+            --secondary-color: #ffb3d9;
+            --main-font: 'Amiri', serif;
+            --code-font: 'Space Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            overflow: hidden;
+            font-family: var(--main-font);
+            color: #fff;
+            cursor: default;
+        }
+
+        body.tool-equipped {
+            cursor: none; /* شاردنەوەی ماوس کاتێک ئامرازێک هەڵگیراوە */
+        }
+
+        /* لەرینەوەی شاشە وەک بۆمب */
+        body.bomb-shake {
+            animation: violentShake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes violentShake {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            10%, 90% { transform: translate3d(-10px, -10px, 0) scale(1.01) rotate(-1deg); }
+            20%, 80% { transform: translate3d(12px, 12px, 0) scale(1.01) rotate(2deg); }
+            30%, 50%, 70% { transform: translate3d(-15px, 15px, 0) scale(1.01) rotate(-2deg); }
+            40%, 60% { transform: translate3d(15px, -12px, 0) scale(1.01) rotate(2deg); }
+        }
+
+        /* شاشەی سەرەتا (ئینترۆ) */
+        #intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #intro-text-container {
+            font-size: 40px;
+            font-weight: 700;
+            color: #fff;
+            text-align: center;
+            font-family: 'Cairo', sans-serif;
+            text-shadow: 0 0 10px #fff;
+            direction: rtl;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+            will-change: transform, opacity;
+        }
+
+        .intro-span {
+            display: inline-block;
+            transition: transform 0.4s ease, opacity 0.4s ease;
+            will-change: transform, opacity;
+        }
+
+        .hacker-mode {
+            color: var(--primary-color) !important;
+            text-shadow: 0 0 15px var(--primary-color) !important;
+            font-family: var(--code-font) !important;
+        }
+
+        /* باکگراوندی ماتریکس */
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* ناوی ڕوونی باکگراوند */
+        #bg-watermark {
+            position: absolute;
+            top: 18%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: var(--code-font);
+            font-size: 13vw;
+            font-weight: 900;
+            color: transparent;
+            -webkit-text-stroke: 2px var(--primary-color);
+            text-shadow: 0 0 25px var(--primary-color);
+            opacity: 0.55;
+            z-index: 2;
+            pointer-events: none;
+            letter-spacing: 5px;
+            white-space: nowrap;
+        }
+
+        /* مینیۆ و دوگمەکان */
+        #menu-toggle {
+            position: fixed;
+            left: 20px;
+            bottom: 20px;
+            z-index: 101;
+            background: rgba(10, 10, 10, 0.9);
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 15px var(--primary-color);
+            transition: all 0.3s ease;
+        }
+
+        #menu-toggle:hover { transform: scale(1.1); background: var(--primary-color); color: #000; }
+
+        #settings-menu {
+            position: fixed;
+            left: 20px;
+            bottom: 85px; 
+            z-index: 100;
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--primary-color);
+            border-radius: 15px;
+            padding: 20px;
+            width: 270px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            direction: rtl; 
+            transform: translateX(-150%);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s ease;
+        }
+        #settings-menu.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+        .menu-title { font-size: 18px; color: var(--primary-color); text-align: center; font-family: var(--code-font); border-bottom: 1px dashed var(--primary-color); padding-bottom: 10px; }
+        .setting-group { display: flex; flex-direction: column; gap: 8px; }
+        .colors-container { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .color-btn { width: 30px; height: 30px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.3); cursor: pointer; }
+        
+        .creator-credit {
+            margin-top: 10px;
+            text-align: center;
+            font-family: 'Cairo', sans-serif;
+            font-size: 16px;
+            color: #fff;
+        }
+        .creator-name {
+            font-family: var(--code-font);
+            color: var(--primary-color);
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        /* بەشی ناوەڕاست */
+        .content-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            justify-content: center; 
+            align-items: center;
+            padding-top: 80px;
+        }
+
+        #scene-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .heart-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 600px; 
+            height: 600px;
+        }
+
+        #ascii-heart {
+            font-family: var(--code-font);
+            font-size: 22px; 
+            line-height: 1.05;
+            color: var(--primary-color);
+            text-shadow: 0 0 10px var(--primary-color), 0 0 20px var(--primary-color);
+            white-space: pre;
+            text-align: center;
+            position: relative;
+        }
+
+        #ascii-heart span { opacity: 0; display: inline-block; will-change: transform, opacity; }
+
+        /* بۆکس لەسەر ئەرز */
+        #ground-punch {
+            position: fixed;
+            bottom: 40px;
+            right: 80px; 
+            left: auto;
+            z-index: 50;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            animation: bounceRight 2s infinite ease-in-out;
+        }
+
+        @keyframes bounceRight {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .ground-icon {
+            font-size: 60px;
+            filter: drop-shadow(0 0 15px var(--primary-color));
+        }
+
+        .ground-text {
+            font-family: 'Cairo', sans-serif;
+            font-size: 18px;
+            color: #fff;
+            background: rgba(0,0,0,0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid var(--primary-color);
+            margin-top: 10px;
+            box-shadow: 0 0 10px var(--primary-color);
+            white-space: nowrap;
+        }
+
+        /* ئامرازی سەر ماوس */
+        #mouse-tool {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none; 
+            z-index: 9999;
+            display: none;
+            transform: translate(-50%, -50%); 
+        }
+
+        #mt-punch {
+            font-size: 80px;
+            filter: drop-shadow(0 0 15px var(--primary-color));
+            display: none;
+            transition: transform 0.1s ease;
+        }
+
+        #mt-hammer {
+            width: 150px;
+            height: 150px;
+            display: none;
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.4));
+            transform-origin: bottom left;
+        }
+
+        /* ئەنیمەیشنی لێدانی بۆکس بە ماوس */
+        .punch-hit-anim {
+            animation: punchMouseAnim 0.3s ease;
+        }
+        @keyframes punchMouseAnim {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4) translateY(-20px); }
+            100% { transform: scale(1); }
+        }
+
+        /* ئەنیمەیشنی لێدانی چەکوش بە ماوس */
+        .hammer-swing-anim {
+            animation: hammerMouseAnim 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        @keyframes hammerMouseAnim {
+            0% { transform: rotate(0deg); }
+            40% { transform: rotate(-45deg); }
+            100% { transform: rotate(20deg); }
+        }
+
+        .hammer-drop-anim {
+            animation: hammerDropMouse 1s ease forwards;
+        }
+        @keyframes hammerDropMouse {
+            0% { transform: rotate(20deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(-180deg); opacity: 0; }
+        }
+
+        /* ئاگادارنامەی گاڵتەجاڕی (مۆدال) */
+        #alert-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            z-index: 10000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 25px;
+            direction: rtl;
+            animation: fadeInModal 0.4s ease forwards;
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .alert-box {
+            background: #111;
+            border: 3px solid var(--primary-color);
+            padding: 40px 60px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 40px var(--primary-color);
+            max-width: 650px;
+        }
+
+        .alert-box h2 {
+            font-size: 38px;
+            color: #fff;
+            font-family: 'Cairo', sans-serif;
+            margin-bottom: 30px;
+            text-shadow: 0 0 15px var(--primary-color);
+            line-height: 1.5;
+        }
+
+        .alert-btn {
+            background: var(--primary-color);
+            color: #000;
+            border: none;
+            padding: 15px 35px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            box-shadow: 0 0 20px var(--primary-color);
+            transition: all 0.3s ease;
+        }
+
+        .alert-btn:hover {
+            transform: scale(1.1);
+            background: #fff;
+            color: #000;
+            box-shadow: 0 0 30px #fff;
+        }
+
+        /* لیستی وەسفەکان بە سەقفی نادیار لە ژێر پیتەکانی LIL.HABA */
+        #credits-container {
+            position: absolute;
+            top: 28vh;
+            left: 0;
+            width: 100%;
+            height: 72vh;
+            overflow: hidden;
+            display: none;
+            z-index: 30;
+            pointer-events: none;
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+        }
+
+        #credits-list {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 70px;
+            padding: 0 20px;
+            animation: scrollCredits 28s linear forwards;
+            will-change: transform;
+        }
+
+        .credit-item {
+            font-size: 45px;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 0 15px var(--primary-color), 0 0 5px var(--primary-color);
+            font-family: 'Amiri', serif !important; 
+        }
+
+        .credit-highlight {
+            font-size: 90px;
+            color: var(--primary-color);
+            font-family: var(--code-font);
+            margin-top: 80px;
+            text-shadow: 0 0 20px var(--primary-color), 0 0 40px var(--primary-color);
+            letter-spacing: 10px;
+        }
+
+        @keyframes scrollCredits {
+            0% { transform: translateY(75vh); opacity: 0; }
+            3% { opacity: 1; }
+            95% { opacity: 1; }
+            100% { transform: translateY(-220vh); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- شاشەی سەرەتا (ئینترۆ) -->
+    <div id="intro-screen">
+        <div id="intro-text-container"></div>
+    </div>
+
+    <!-- باکگراوندی ماتریکس -->
+    <canvas id="matrix"></canvas>
+    <div id="bg-watermark">LIL.HABA</div>
+
+    <!-- مینیۆ -->
+    <button id="menu-toggle">☰</button>
+    <div id="settings-menu">
+        <div class="menu-title">&lt; Settings /&gt;</div>
+        
+        <div class="setting-group">
+            <label>ڕەنگی کۆدینگ:</label>
+            <div class="colors-container">
+                <button class="color-btn" style="background: #ff1493;" onclick="changeColor('#ff1493', '#ffb3d9')"></button>
+                <button class="color-btn" style="background: #00ffff;" onclick="changeColor('#00ffff', '#b3ffff')"></button>
+                <button class="color-btn" style="background: #ffd700;" onclick="changeColor('#ffd700', '#fff5b3')"></button>
+                <button class="color-btn" style="background: #00ff00;" onclick="changeColor('#00ff00', '#b3ffb3')"></button>
+                <button class="color-btn" style="background: #ff3333;" onclick="changeColor('#ff3333', '#ff9999')"></button>
+            </div>
+        </div>
+
+        <div class="creator-credit">
+            دروستکراوە لەلایەن<br>
+            <div class="creator-name">Sarkawt_Developer</div>
+        </div>
+    </div>
+
+    <!-- ئاگادارنامەی گاڵتەجاڕی -->
+    <div id="alert-modal">
+        <div class="alert-box">
+            <h2>چییە مامە بەتەمای بە بۆکس دڵ بشکێنیت 😂🐸</h2>
+            <button class="alert-btn" onclick="switchToHammer()">گۆڕین بۆ چەکوش</button>
+        </div>
+    </div>
+
+    <!-- ئامرازی سەر ماوس -->
+    <div id="mouse-tool">
+        <div id="mt-punch">✊</div>
+        <div id="mt-hammer">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <rect x="42" y="30" width="12" height="65" fill="#5c3a21" rx="4"/>
+                <rect x="15" y="10" width="66" height="24" fill="#a9a9a9" rx="4"/>
+                <rect x="10" y="14" width="10" height="16" fill="#707070" rx="2"/>
+                <rect x="76" y="14" width="10" height="16" fill="#707070" rx="2"/>
+                <rect x="44" y="10" width="8" height="24" fill="#d3d3d3"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- بەشی ناوەڕاست -->
+    <div class="content-layer" id="main-layer">
+        
+        <!-- بۆکس لەسەر ئەرز -->
+        <div id="ground-punch">
+            <div class="ground-icon">✊</div>
+            <div class="ground-text">هەڵی گرە و لە دڵەکەی بدە</div>
+        </div>
+
+        <div id="scene-container">
+            <div class="heart-wrapper">
+                <div id="ascii-heart"></div>
+            </div>
+        </div>
+
+        <!-- لیستی وەسفەکان -->
+        <div id="credits-container">
+            <div id="credits-list">
+                <div class="credit-item">باشترین ستریمەری کچ کە تا ئێستا بینیومە</div>
+                <div class="credit-item">یاریزانی بێ ڕکابەر و ترسناک لە ROBLOX</div>
+                <div class="credit-item">شازادەی ڕۆڵپلەی لە REDM و FIVEM</div>
+                <div class="credit-item">ئامانجی نایاب و بێ هەڵە لە پێشبڕکێی R6 (Rainbow Six)</div>
+                <div class="credit-item">خۆشترین و بەچێژترین لایڤەکانی تیکتۆک کە قەت لێی بێزار نابیت</div>
+                <div class="credit-item">ستریمەرێک کە بە بێ دەرخستنی ڕووخساریش دڵی هەمووانی بردووە</div>
+                <div class="credit-item">خاوەنی دەنگێکی تایبەت و کارەکتەرێکی سەرنجڕاکێش</div>
+                <div class="credit-item">شارەزاییەکی سەرسوڕهێنەر لە کۆنتڕۆڵکردنی هەموو یارییەکاندا</div>
+                <div class="credit-item">هەمیشە پڕ لە وزە، پۆزەتیڤی و پێکەنین</div>
+                <div class="credit-item">ئەو کەسەی کە کاتەکانمان لەگەڵی تێدەپەڕێت بێ ئەوەی هەستی پێبکەین</div>
+                <div class="credit-item">پاشای گەیمەرە کچەکان بەبێ هیچ گومانێک</div>
+                <div class="credit-item">کاردانەوەکانی لە کاتی یاریکردندا بێ وێنەن و تایبەتن بە خۆی</div>
+                <div class="credit-item">لێهاتووییەک کە وادەکات تەنیا سەرسام بیت پێی</div>
+                <div class="credit-item">ئەو ستریمەرەی کە هەمیشە جێگای شانازییە بۆ فۆڵۆوەرەکانی</div>
+                <div class="credit-highlight">LIL.HABA</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        let equippedTool = null;
+        let clickCount = 0;
+        const mouseTool = document.getElementById('mouse-tool');
+        const mtPunch = document.getElementById('mt-punch');
+        const mtHammer = document.getElementById('mt-hammer');
+
+        async function runIntro() {
+            const introContainer = document.getElementById('intro-text-container');
+            const introScreen = document.getElementById('intro-screen');
+            
+            introContainer.innerText = "ئامادەی بۆ ڕووداوە لەناکاوەکە؟";
+            await wait(2200);
+
+            introContainer.style.fontSize = "90px";
+            
+            for(let i = 3; i >= 0; i--) {
+                introContainer.style.opacity = "0";
+                introContainer.style.transform = "scale(0.5)";
+                await wait(150);
+                
+                introContainer.innerText = i;
+                introContainer.style.opacity = "1";
+                introContainer.style.transform = "scale(1.2)";
+                await wait(650);
+            }
+
+            introContainer.style.opacity = "0";
+            await wait(200);
+            introContainer.innerText = "";
+            introContainer.style.fontSize = "40px";
+            introContainer.style.opacity = "1";
+            introContainer.style.transform = "scale(1)";
+            
+            let hackerText = "ACCESS GRANTED... SYSTEM OVERRIDE";
+            let spans = [];
+            
+            for(let i=0; i<hackerText.length; i++) {
+                let span = document.createElement('span');
+                span.innerText = hackerText[i];
+                span.className = 'intro-span hacker-mode';
+                introContainer.appendChild(span);
+                spans.push(span);
+            }
+
+            document.body.classList.add('bomb-shake');
+            spans.forEach(span => {
+                let vx = (Math.random() - 0.5) * 60;
+                let vy = (Math.random() - 0.5) * 60;
+                span.style.transform = `translate(${vx}px, ${vy}px) scale(${Math.random() * 1.8})`;
+                span.style.opacity = '0';
+            });
+
+            await wait(400);
+            document.body.classList.remove('bomb-shake');
+            await wait(200);
+            introScreen.style.display = 'none'; 
+            
+            startSequence();
+        }
+
+        const menuToggle = document.getElementById('menu-toggle');
+        const settingsMenu = document.getElementById('settings-menu');
+        menuToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            settingsMenu.classList.toggle('open');
+            menuToggle.innerHTML = settingsMenu.classList.contains('open') ? '✕' : '☰';
+        });
+
+        function changeColor(primary, secondary) {
+            document.documentElement.style.setProperty('--primary-color', primary);
+            document.documentElement.style.setProperty('--secondary-color', secondary);
+        }
+
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const characters = 'LILHABA01アカサタナハマヤラワ0123456789{}[]<>;:='.split('');
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+        const drops = [];
+        for (let x = 0; x < columns; x++) drops[x] = 1;
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim();
+            ctx.fillStyle = primaryColor; 
+            ctx.font = fontSize + 'px "Space Mono", monospace';
+            ctx.textAlign = 'left';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = characters[Math.floor(Math.random() * characters.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        // تەنیا لە پیتەکانی LIL.haba دروستکراوە
+        const heartRawPattern = [
+            "       111111111         111111111       ",
+            "     1111111111111     1111111111111     ",
+            "   11111111111111111 11111111111111111   ",
+            "  1111111111111111111111111111111111111  ",
+            " 111111111111111111111111111111111111111 ",
+            " 111111111111111111111111111111111111111 ",
+            " 111111111111111111111111111111111111111 ",
+            "  1111111111111111111111111111111111111  ",
+            "   111111111111111111111111111111111   ",
+            "     11111111111111111111111111111     ",
+            "       1111111111111111111111111       ",
+            "         111111111111111111111         ",
+            "           11111111111111111           ",
+            "             1111111111111             ",
+            "               111111111               ",
+            "                 11111                 ",
+            "                   1                   "
+        ];
+
+        let lilHabaStr = "LIL.haba";
+        let strIdx = 0;
+
+        const heartLines = heartRawPattern.map(row => {
+            let rowChars = "";
+            for(let i = 0; i < row.length; i++) {
+                if(row[i] === '1') {
+                    rowChars += lilHabaStr[strIdx % lilHabaStr.length];
+                    strIdx++;
+                } else {
+                    rowChars += ' ';
+                }
+            }
+            return rowChars;
+        });
+
+        const heartContainer = document.getElementById('ascii-heart');
+        const heartSpans = [];
+
+        heartLines.forEach((line) => {
+            let rowDiv = document.createElement('div');
+            for(let i = 0; i < line.length; i++) {
+                let span = document.createElement('span');
+                span.innerText = line[i];
+                span.dataset.xIndex = i;
+                span.dataset.center = line.length / 2;
+                span.isFalling = false;
+                rowDiv.appendChild(span);
+                if(line[i] !== ' ') heartSpans.push(span);
+            }
+            heartContainer.appendChild(rowDiv);
+        });
+
+        let activeFallingSpans = [];
+
+        // تەقینەوەکە زۆر خاو و لەسەرخۆ کرایەوە
+        function triggerHit(level) {
+            document.body.classList.remove('bomb-shake');
+            void document.body.offsetWidth; 
+            document.body.classList.add('bomb-shake');
+
+            if (level === 3) {
+                heartSpans.forEach(span => {
+                    if (!span.isFalling) {
+                        span.isFalling = true;
+                        let xIndex = parseFloat(span.dataset.xIndex);
+                        let center = parseFloat(span.dataset.center);
+
+                        // هێزی تەقینەوە زۆر کەم کرایەوە بۆ ئەوەی خاو بێت
+                        let vx = (xIndex < center) ? (Math.random() * -1.5) - 0.5 : (Math.random() * 1.5) + 0.5;
+                        let vy = (Math.random() * -2.5) - 0.5; 
+                        let rotationSpeed = (Math.random() - 0.5) * 4; // خولانەوەی زۆر هێواش
+
+                        span.physics = { 
+                            x: 0, 
+                            y: 0, 
+                            vx: vx, 
+                            vy: vy, 
+                            rot: 0, 
+                            rotS: rotationSpeed,
+                            element: span
+                        };
+                        activeFallingSpans.push(span.physics);
+                    }
+                });
+
+                if (activeFallingSpans.length > 0) {
+                    requestAnimationFrame(animatePhysicsLoop);
+                }
+            }
+        }
+
+        // فیزیکی زۆر خاو (وەک ناو ئاو یان بۆشایی ئاسمان)
+        function animatePhysicsLoop() {
+            let stillFalling = false;
+
+            for (let i = 0; i < activeFallingSpans.length; i++) {
+                let p = activeFallingSpans[i];
+                if (p.y < window.innerHeight) {
+                    stillFalling = true;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.04; // هێزی کێشکردن (Gravity) زۆر کەم کرایەوە بۆ ئەوەی وەک پەڕ بپڕن
+                    p.rot += p.rotS;
+
+                    p.element.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) rotate(${p.rot}deg)`;
+                    p.element.style.opacity = Math.max(0, 1 - (p.y / (window.innerHeight - 50)));
+                }
+            }
+
+            if (stillFalling) {
+                requestAnimationFrame(animatePhysicsLoop);
+            }
+        }
+
+        async function startSequence() {
+            const drawInterval = 1000 / heartSpans.length; 
+            heartSpans.forEach((span, index) => {
+                setTimeout(() => { span.style.opacity = '1'; }, index * drawInterval);
+            });
+            
+            await wait(1200); 
+            document.getElementById('ground-punch').style.display = 'flex';
+        }
+
+        document.getElementById('ground-punch').addEventListener('click', (e) => {
+            e.stopPropagation();
+            equippedTool = 'punch';
+            document.getElementById('ground-punch').style.display = 'none';
+            document.body.classList.add('tool-equipped');
+            
+            mouseTool.style.display = 'block';
+            mtPunch.style.display = 'block';
+            mtHammer.style.display = 'none';
+
+            mouseTool.style.left = e.clientX + 'px';
+            mouseTool.style.top = e.clientY + 'px';
+        });
+
+        function updateToolPosition(e) {
+            if (equippedTool) {
+                let clientX = e.clientX || (e.touches && e.touches[0].clientX);
+                let clientY = e.clientY || (e.touches && e.touches[0].clientY);
+                if(clientX && clientY) {
+                    mouseTool.style.left = clientX + 'px';
+                    mouseTool.style.top = clientY + 'px';
+                }
+            }
+        }
+        document.addEventListener('mousemove', updateToolPosition);
+        document.addEventListener('touchmove', updateToolPosition);
+
+        document.addEventListener('click', async (e) => {
+            if (e.target.closest('#settings-menu') || e.target.closest('#menu-toggle') || e.target.closest('#alert-modal')) {
+                return;
+            }
+
+            if (equippedTool === 'punch') {
+                mtPunch.classList.remove('punch-hit-anim');
+                void mtPunch.offsetWidth; 
+                mtPunch.classList.add('punch-hit-anim');
+                
+                triggerHit(0); 
+                clickCount++;
+
+                if (clickCount >= 2) {
+                    equippedTool = null; 
+                    document.body.classList.remove('tool-equipped');
+                    mouseTool.style.display = 'none';
+                    
+                    await wait(500);
+                    document.getElementById('alert-modal').style.display = 'flex';
+                }
+            } 
+            else if (equippedTool === 'hammer') {
+                equippedTool = null; 
+                
+                mtHammer.classList.add('hammer-swing-anim');
+                
+                await wait(270); 
+                triggerHit(3);
+                
+                await wait(300);
+                mtHammer.classList.add('hammer-drop-anim'); 
+                
+                document.body.classList.remove('tool-equipped');
+                
+                await wait(800); 
+                mouseTool.style.display = 'none';
+                
+                const credits = document.getElementById('credits-container');
+                credits.style.display = 'block';
+            }
+        });
+
+        function switchToHammer() {
+            document.getElementById('alert-modal').style.display = 'none';
+            
+            equippedTool = 'hammer';
+            document.body.classList.add('tool-equipped');
+            
+            mouseTool.style.display = 'block';
+            mtPunch.style.display = 'none';
+            mtHammer.style.display = 'block';
+            
+            mtHammer.classList.remove('hammer-swing-anim');
+            mtHammer.classList.remove('hammer-drop-anim');
+        }
+
+        window.onload = runIntro;
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
